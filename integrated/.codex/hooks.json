@@ -1,0 +1,55 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"scripts/hooks/session_start.py\"",
+            "statusMessage": "Importing dashboard truth (writeback + validate)",
+            "timeout": 540
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|shell|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"scripts/hooks/guard_writes.py\"",
+            "statusMessage": "Checking protected paths",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|shell|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"scripts/hooks/post_lint.py\"",
+            "statusMessage": "Linting markdown tables",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"scripts/hooks/stop_validate.py\"",
+            "statusMessage": "Validating run persistence",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

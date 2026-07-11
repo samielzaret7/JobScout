@@ -1,0 +1,7 @@
+interface:
+  display_name: "JobScout Setup"
+  short_description: "Install and personalize an AI-run daily job search (verified leads, tracker, tailored resumes)."
+  default_prompt: "Set up my job search"
+
+policy:
+  allow_implicit_invocation: true

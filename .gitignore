@@ -1,8 +1,30 @@
-.DS_Store
-__pycache__/
-*.pyc
+# Local database (created on first dashboard run) — never commit personal data
+jobscout.db
 *.sqlite
-*.db
-resume_artifacts/
-*.docx
-*.pdf
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Generated, per-application resumes and JD dumps (keep the folder, not its contents)
+*/resumes/generated/*
+!*/resumes/generated/.gitkeep
+
+# Rebuilt HTML views (regenerate with scripts/refresh.py)
+*/views/
+*/job_runs/consolidated/*.md
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Editor / OS cruft
+.DS_Store
+.~lock.*#
+*.tmp
+.idea/
+.vscode/
+.obsidian/

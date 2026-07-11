@@ -1,29 +1,64 @@
-# Job Scout — a two-agent job search system
+# JobScout — an AI-run job search you own
 
-This is Job Scout (May–June 2026): a pair of AI-agent "context packs" that run a structured, repeatable job search — one folder for a **Claude** agent, one for a **Codex** agent, each self-contained.
+JobScout turns the daily grind of a job search into a repeatable loop: an AI agent **finds and verifies
+live postings** (real rendered ATS pages — no dead links), **tracks everything** locally, **tailors a
+one-page, ATS-scoring resume** to each shortlisted role in the candidate's own voice, and **gets smarter
+every week** via a compiled knowledge base and a Friday review. Everything lives in a folder of plain
+markdown + a small SQLite tracker on your machine. No server, no account, nothing phones home.
 
-## What it does
+It works for any field — the example experience banks in `*/resumes/experience/examples/` cover
+marketing, operations, healthcare/research, and software.
 
-Each agent folder gives its model everything it needs to run a disciplined daily job search:
+## Install (pick your AI)
 
-- **Agent contracts** (`Agents/*.py`) — pydantic definitions for the four agents: **JobScout** (find and
-  verify live roles, exclude stale/applied leads, return a ranked, tiered list), 
-    **ResumeTailor** (tailor a one-page resume per role), 
-	**ApplicationLogKeeper** (record every application),
-	**WeeklyAnalysis** (weekly conversion review).
-- **The master prompt** (`agent_master_prompt.md`) — how the agents behave, in plain language.
-- **The rulebook** (`job_search_rules.md`) — live-posting verification, tiering (Tier 1–4), dedup rules, and per-candidate search bias.
-- **Rolling logs** — application log, pipeline log, requirements-signal log, stale/excluded links — plain markdown tables the agents read and write. (This copy ships the formats with the personal data rows removed.)
-- **Resume machinery** — an artifacts folder and per-candidate profiles feeding the tailoring agent.
+| You use…                                    | Do this                                                                                                                                                                                                                                     |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Claude** (Cowork / Claude Code / desktop) | Download `dist/jobscout-setup.skill` from the latest release and open it (one click: "Save skill") — then tell Claude: **"Set up my job search."**                                                                                          |
+| **Codex** (ChatGPT app / Codex CLI / IDE)   | Run `$skill-installer` pointing at this repository (or clone the repo — the skill in `.agents/skills/` is picked up automatically) — then tell Codex: **"Set up my job search."**                                                           |
+| **Both**                                    | Install the skill on either one and say "Set up my job search" → choose "Claude and Codex together". Then install the skill on the second platform and say "Set up my job search" again — it detects the existing folder and just attaches. |
+| **Neither / manual**                        | Copy a variant folder (below), open its README, and follow the Quick Start.                                                                                                                                                                 |
 
-## Layout
+The setup skill interviews you (who you are, what roles, where, salary floor), builds your experience
+bank from your current resume, wires the agent instructions and hooks, and runs a verification pass —
+you never touch a terminal.
+
+## The three variants
+
+| Folder | Use it if you have… | Who does the work |
+|---|---|---|
+| [`claude-only/`](./claude-only) | only Claude | one Claude project: discovery, verification, tiering, shortlist, resumes |
+| [`codex-only/`](./codex-only) | only Codex | one Codex agent: the same full loop |
+| [`integrated/`](./integrated) | both | Codex discovers (first); Claude reconciles, shortlists, and tailors (second) |
+
+All three share the same engine:
+
+- **Deterministic ops layer** (plain Python, no AI): dashboard writeback, resolved-row archiving so logs
+  never bloat, markdown-table linting, and a validator that refuses to accept a run whose claimed writes
+  aren't in the logs.
+- **Hook enforcement**: session-start hooks sync state automatically; a Stop hook blocks the agent from
+  ending a session with unpersisted logs or a stale knowledge base. Works in both Claude and Codex
+  harnesses (`.claude/settings.json` / `.codex/hooks.json`).
+- **Compiled knowledge base** (`knowledge/`, Karpathy LLM-wiki pattern): companies register, verification
+  gotchas, requirement synthesis, conversion learnings — updated at the end of every run
+  (hook-enforced), so the agent reads short current pages instead of months of logs.
+- **Local tracker**: optional Streamlit dashboard (statuses, notes, Search Config tab) over SQLite;
+  markdown stays the source of truth; `views/overview.html` is the zero-install fallback.
+- **Multi-candidate**: one folder can run a search for several people (`config.json`).
+
+## Repository layout
 
 ```
-Job Scout Claude Agent/   the pack wired for a Claude-based agent
-Job Scout Codex Agent/    the same system wired for a Codex-based agent
+claude-only/  codex-only/  integrated/     the three ready-to-copy variants
+.agents/skills/jobscout-setup/             the setup/upgrade skill (agent-skills standard; works on Claude AND Codex)
+dist/jobscout-setup.skill                  one-click install package for Claude
+.github/workflows/ci.yml                   lint + validators on every PR
 ```
 
-Pick the folder matching your model, fill in `candidate_profiles.md`, and point your agent at the folder with `agent_master_prompt.md` as its instructions.
+## Contributing
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md). The short version: the variants are generated from one shared
+engine — change scripts once, mirror to all three, and CI must stay green (`lint_tables`, `validate_run`,
+`verify_setup`, and a personal-data sweep).
 
 ## License
 

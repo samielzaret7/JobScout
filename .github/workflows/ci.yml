@@ -1,0 +1,48 @@
+name: ci
+on:
+  push: {branches: [main]}
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+
+      - name: Python syntax
+        run: |
+          python -m compileall -q claude-only codex-only integrated .agents
+          find . -name __pycache__ -type d -exec rm -rf {} +
+
+      - name: Personal-data sweep
+        run: |
+          ! grep -rn "Samiel\|Natalie\|Nilka\|Zengotita\|zensei" \
+              claude-only codex-only integrated .agents README.md CONTRIBUTING.md
+
+      - name: Table lint (all variants)
+        run: |
+          for v in claude-only codex-only integrated; do
+            python $v/scripts/lint_tables.py $v/logs/job_pipeline_log.md $v/logs/job_application_log.md \
+              $v/logs/stale_and_excluded_links.md $v/logs/requirements_signal_log.md
+          done
+
+      - name: validate_run does not FAIL on fresh trees
+        run: |
+          for v in claude-only codex-only integrated; do
+            python $v/scripts/validate_run.py || { echo "$v validate_run FAILED"; exit 1; }
+          done
+
+      - name: Engine parity across variants
+        run: |
+          diff -r -x __pycache__ claude-only/scripts codex-only/scripts
+          diff -r -x __pycache__ claude-only/scripts integrated/scripts
+          diff -r -x __pycache__ claude-only/dashboard codex-only/dashboard
+          diff -r -x __pycache__ claude-only/dashboard integrated/dashboard
+
+      - name: verify_setup catches the sample candidate
+        run: |
+          if python .agents/skills/jobscout-setup/scripts/verify_setup.py claude-only; then
+            echo "expected verify_setup to flag the Alex Doe sample"; exit 1
+          fi
