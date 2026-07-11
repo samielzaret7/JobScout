@@ -1,0 +1,8 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.sqlite
+*.db
+resume_artifacts/
+*.docx
+*.pdf
