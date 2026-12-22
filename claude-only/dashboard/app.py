@@ -11,6 +11,7 @@ import streamlit as st
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import db
 import sync
+import safe_html as sh
 
 st.set_page_config(page_title="Job Scout Tracker", page_icon="🧭", layout="wide")
 
@@ -217,6 +218,7 @@ with tab_grid:
         cols = ["id", "candidate", "company", "role_title", "status", "match_score",
                 "platform", "work_mode", "location", "date_extracted", "source_url", "notes", "archived"]
         view = f[cols].copy()
+        view["source_url"] = view["source_url"].map(sh.safe_url)  # only http/https links are clickable
         view["archived"] = view["archived"].astype(bool)
         view = view.set_index("id")
         edited = st.data_editor(
@@ -259,10 +261,7 @@ STATUS_COLORS = {
 }
 
 
-def chip(text, color=None):
-    if color:
-        return "<span class='chip' style='background:%s22;border-color:%s66;color:%s'>%s</span>" % (color, color, color, text)
-    return "<span class='chip'>%s</span>" % text
+chip = sh.chip  # escapes the label: scraped tags must not add markup
 
 
 with tab_cards:
@@ -272,11 +271,9 @@ with tab_cards:
         jid = int(r["id"])
         with st.container(border=True):
             left, right = st.columns([7, 3])
-            head = "#### " + str(r["company"])
-            if r["source_url"]:
-                head += " &nbsp;<a href='%s' target='_blank' style='font-size:13px;font-weight:400'>open ↗</a>" % r["source_url"]
-            left.markdown(head, unsafe_allow_html=True)
-            left.markdown("<div class='card-role'>%s</div>" % str(r["role_title"]), unsafe_allow_html=True)
+            # Scraped text is escaped and links must be http/https (see safe_html.py).
+            left.markdown(sh.card_head(r["company"], r["source_url"]), unsafe_allow_html=True)
+            left.markdown("<div class='card-role'>%s</div>" % sh.text(r["role_title"]), unsafe_allow_html=True)
             chips = [chip("%s %s" % (STATUS_EMOJI.get(r["status"], ""), r["status"]), STATUS_COLORS.get(r["status"]))]
             if r["candidate"]:
                 chips.append(chip("\U0001F464 " + str(r["candidate"])))
@@ -308,7 +305,7 @@ with tab_cards:
                 st.code(_rt, language=None)
             if r["scrape_note"]:
                 with st.expander("\U0001F4DD Scraper notes"):
-                    st.write(str(r["scrape_note"]))
+                    st.text(str(r["scrape_note"]))
             notes = st.text_area("Your notes", value=r["notes"] or "", key="nt_%d" % jid,
                                  height=70, label_visibility="collapsed", placeholder="Your notes…")
             if st.button("\U0001F4BE Save", key="sv_%d" % jid):
