@@ -34,6 +34,12 @@ jobs:
             python $v/scripts/validate_run.py || { echo "$v validate_run FAILED"; exit 1; }
           done
 
+      - name: Dashboard escaping tests (all variants)
+        run: |
+          for v in claude-only codex-only integrated; do
+            python $v/dashboard/test_safe_html.py || { echo "$v test_safe_html FAILED"; exit 1; }
+          done
+
       - name: Engine parity across variants
         run: |
           diff -r -x __pycache__ claude-only/scripts codex-only/scripts

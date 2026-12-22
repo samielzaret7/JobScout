@@ -27,6 +27,7 @@ that never overwrites user edits. `config.json` (candidates + agents) drives eve
 ```
 python claude-only/scripts/validate_run.py          # should not FAIL on a fresh tree
 python claude-only/scripts/lint_tables.py claude-only/logs/*.md
+python claude-only/dashboard/test_safe_html.py     # dashboard escaping; CI runs it for all variants
 python .agents/skills/jobscout-setup/scripts/verify_setup.py claude-only   # expects the Alex Doe warning
 ```
 
